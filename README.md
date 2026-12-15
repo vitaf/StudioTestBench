@@ -1,6 +1,6 @@
 # StudioTestBench — Automated Testing Platform for BioNeuronStudio
 
-**Версия:** v0.3.1 (10 июля 2026)
+**Версия:** v0.4.0 (15 декабря 2026)
 
 ## Назначение
 

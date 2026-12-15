@@ -1,5 +1,18 @@
 # Release Notes — StudioTestBench
 
+## Изменения (2026-10-13 — 2026-12-15) — SoA-миграция, parity-харнессы, нейропептиды #153
+
+### SoA-миграция
+- Segment.modifiers[i]→seg_modifier(&X,i), .neurotransmitter→seg_neuro_nt, .cleft→syn_cleft_nt; dispatch/current +st.
+
+### CPU/GPU parity-харнессы
+- test_cpu_*.cpp / test_gpu_*.cpp + compare_vm*.py — дамп состояния за 1 тик (I_buffer/ions/V_m).
+
+### Нейропептиды #153
+- peptide_to_receptor — нейропептид → GPCR-рецептор; нейропептидные синапсы в конвергенции.
+
+
+
 ## v0.3.x (2026-09-15 — 2026-09-27) — синхронизация тестов с Core/Studio API
 - **PIR→HCN**: маркер dlc PIR→HCN1 (аудит 2026-09-09), флаг 93 → HCN (HCN1/HCN2).
 - **80/81 → валидные модификаторы** (CAV13/AMPA/IONOTROPIC_CL).
