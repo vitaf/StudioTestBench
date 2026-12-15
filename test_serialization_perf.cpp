@@ -12,7 +12,7 @@
 
 #include "../BioNeuronStudio/src/data_model.h"
 #include "../BioNeuronStudio/src/serialization.h"
-#include "../BioNeuronStudio/src/bion_format.h"
+#include "../BioNeuronStudio/src/bion_format_studio.h"
 #include "../BioNeuronStudio/src/test_subjects/tadpole/tadpole_types.h"
 #include "../BioNeuronStudio/src/test_subjects/tadpole/tadpole_develop.h"
 

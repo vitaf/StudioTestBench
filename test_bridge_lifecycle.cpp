@@ -273,7 +273,7 @@ TEST(BridgeLifecycle, NoCrashOnStartStopWithGpuBackend) {
     ASSERT_TRUE(bridge.loadNetwork(path.c_str()));
 
     // Пытаемся установить GPU-бэкенд (может быть недоступен — не страшно)
-    bridge.setBackend(SimulationBridge::Backend::GPU_CUDA);
+    bridge.setBackend(SimulationBridge::Backend::GPU);
     // Если GPU недоступен, setBackend молча возвращает CPU — это нормально.
     // Главное: start/stop не должны крашиться.
 

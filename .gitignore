@@ -32,6 +32,15 @@ CTestTestfile.cmake
 Makefile
 
 # Session artifacts
-.claude/
 Testing/
 fuzz/build_fuzz/
+
+# Binaries (build artifacts)
+BioNeuronStudio
+gen_tadpole_network
+test_simulation
+test_tadpole_geometry
+fuzz/fuzz_bion
+fuzz/fuzz_mcp_json
+fuzz/fuzz_neuroml
+fuzz/fuzz_swc

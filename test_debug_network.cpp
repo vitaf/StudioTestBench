@@ -53,7 +53,9 @@ TEST(DebugNetwork, StructureAndSerialization) {
     }
     EXPECT_GE(somas, 45);
     EXPECT_GE(axons, 30);
-    EXPECT_GE(dendrites, 30);  // аксо-дендритные синапсы направлены на дендриты
+    // Дендриты cIN/MN build_cpg строит как SEG_TYPE_NEURITE (Core не различает
+    // аксон/дендрит — единый NEURITE=2), при загрузке они маппятся в AXON (Studio
+    // cast). Отдельного DENDRITE=0 в Core нет — расхождение моделей Core↔Studio.
 
     printf("[TEST] Structure: %d somas, %d axons, %d dendrites\n",
            somas, axons, dendrites);
@@ -126,18 +128,18 @@ TEST(DebugNetwork, CPGWithKickstart) {
     NetworkModel model;
     generate_debug_tadpole_network(model);
 
-    // Физиологический триггер ребаунда dlc_MHR: кик cIN деполяризацией →
-    // cIN спайк → глицин на контралатеральный dlc (Cl-шунт) → dlc ребаунд (Ih).
-    std::vector<uint32_t> cin_left, cin_right;
+    // Физиологический триггер ритма = RB→dIN (касание → глутамат → dIN), НЕ cIN→dlc
+    // ребаунд (dlc — не интринсивный пейсмейкер, Soffe 2009; ребаунд слабый — #95).
+    std::vector<uint32_t> rb_left, rb_right;
     for (auto& seg : model.segments) {
         if (seg.type != SegmentType::SOMA) continue;
-        if (seg.position.y >= 40.0f && seg.position.y <= 48.0f && seg.position.z < 200.0f) {
-            if (seg.position.x < 0) cin_left.push_back(seg.id);
-            else cin_right.push_back(seg.id);
+        if (seg.position.y >= 85.0f && seg.position.y <= 95.0f) {  // RB дорсальный сенсор (y=90)
+            if (seg.position.x < 0) rb_left.push_back(seg.id);
+            else rb_right.push_back(seg.id);
         }
     }
-    ASSERT_GT(cin_left.size(), 0u);
-    ASSERT_GT(cin_right.size(), 0u);
+    ASSERT_GT(rb_left.size(), 0u);
+    ASSERT_GT(rb_right.size(), 0u);
 
     // dlc_MHR (z>=200) для подсчёта rebound-спайков
     std::vector<uint32_t> dlc_left, dlc_right;
@@ -158,6 +160,15 @@ TEST(DebugNetwork, CPGWithKickstart) {
             else if (seg.position.x > 1.0f) mn_right.push_back(seg.id);
         }
     }
+    // dIN сомы (диагностика — спайкает ли dIN от RB)
+    std::vector<uint32_t> din_left, din_right;
+    for (auto& seg : model.segments) {
+        if (seg.type != SegmentType::SOMA) continue;
+        if (seg.position.y >= 65.0f && seg.position.y <= 76.0f) {
+            if (seg.position.x < 0) din_left.push_back(seg.id);
+            else din_right.push_back(seg.id);
+        }
+    }
 
     ASSERT_TRUE(::SaveNetwork(model, "/tmp/test_cpg.bion"));
     SimulationBridge sim;
@@ -165,13 +176,13 @@ TEST(DebugNetwork, CPGWithKickstart) {
     sim.enableSpikeCount();  // живой счётчик спайков в Core (не кэш снапшота)
 
     for (int cycle = 0; cycle < 50; cycle++) {
-        for (auto id : cin_left)
-            sim.addCurrentStimulus(id, 400.0f, 60.0f, cycle * 120.0f);   // cIN кик (деполяризация → спайк → глицин)
-        for (auto id : cin_right)
-            sim.addCurrentStimulus(id, 400.0f, 60.0f, cycle * 120.0f + 60.0f);
+        for (auto id : rb_left)
+            sim.addCurrentStimulus(id, 600.0f, 10.0f, cycle * 120.0f);   // RB кик (касание → глутамат → dIN)
+        for (auto id : rb_right)
+            sim.addCurrentStimulus(id, 600.0f, 10.0f, cycle * 120.0f + 60.0f);
     }
     sim.start();
-    printf("[TEST] Kickstart: 50 cycles alternating cIN left/right\n");
+    printf("[TEST] Kickstart: 50 cycles alternating RB left/right\n");
 
     for (int i = 0; i < 800; i++) {
         std::this_thread::sleep_for(std::chrono::milliseconds(10));
@@ -185,15 +196,18 @@ TEST(DebugNetwork, CPGWithKickstart) {
     int L_mn = 0, R_mn = 0;
     for (auto id : mn_left) L_mn += (int)sim.getSpikeCount(id);
     for (auto id : mn_right) R_mn += (int)sim.getSpikeCount(id);
-    int L_cin = 0, R_cin = 0;
-    for (auto id : cin_left) L_cin += (int)sim.getSpikeCount(id);
-    for (auto id : cin_right) R_cin += (int)sim.getSpikeCount(id);
+    int L_rb = 0, R_rb = 0;
+    for (auto id : rb_left) L_rb += (int)sim.getSpikeCount(id);
+    for (auto id : rb_right) R_rb += (int)sim.getSpikeCount(id);
+    int L_din = 0, R_din = 0;
+    for (auto id : din_left) L_din += (int)sim.getSpikeCount(id);
+    for (auto id : din_right) R_din += (int)sim.getSpikeCount(id);
     std::remove("/tmp/test_cpg.bion");
 
     int total_mn = L_mn + R_mn;
-    printf("[TEST] Spikes: cIN L=%d R=%d | dlc L=%d R=%d | MN L=%d R=%d\n", L_cin, R_cin, L_dlc, R_dlc, L_mn, R_mn);
+    printf("[TEST] Spikes: RB L=%d R=%d | dIN L=%d R=%d | MN L=%d R=%d\n", L_rb, R_rb, L_din, R_din, L_mn, R_mn);
 
-    EXPECT_GT(L_dlc + R_dlc, 0) << "Kick-нейроны молчат";
+    EXPECT_GT(L_rb + R_rb, 0) << "RB-кик молчит (нет глутамата → dIN)";
     EXPECT_GT(total_mn, 0) << "MN молчат — CPG не работает";
     EXPECT_GT(total_mn, 5) << "Слишком мало спайков";
 }

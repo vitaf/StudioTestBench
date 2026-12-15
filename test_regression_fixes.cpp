@@ -116,7 +116,7 @@ TEST(RegressionFixes, NoNanInModifierStates) {
     for (auto& seg : model.segments) {
         for (int m = 0; m < seg.modifier_count; m++) {
             for (int k = 0; k < 8; k++) {
-                if (std::isnan(seg.modifiers[m].state[k])) {
+                if (std::isnan(seg_modifier(&seg, m).state[k])) {
                     nan_count++;
                     break;
                 }

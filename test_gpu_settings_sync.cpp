@@ -41,7 +41,7 @@ TEST(GpuSettingsSync, LoadRestoresBackendValue) {
     const char* tmp = "/tmp/test_gpu_sync_ld.bin";
     std::remove(tmp);
 
-    // Save with GPU_INTEL
+    // Save with GPU
     {
         SettingsManager s;
         s.set_int(SettingsManager::KEY_SIM_BACKEND, 1);  // Intel
@@ -96,7 +96,7 @@ TEST(GpuSettingsSync, GpuAliasResolvesToFirstAvailable) {
     if (sim.isGpuAvailable()) {
         // Должен разрешиться в Intel или CUDA (не CPU если GPU доступен)
         EXPECT_NE(bk, Backend::CPU);
-        EXPECT_TRUE(bk == Backend::GPU_INTEL || bk == Backend::GPU_CUDA);
+        EXPECT_TRUE(bk == Backend::GPU || bk == Backend::GPU);
         printf("[SYNC] Backend::GPU resolved to %s\n", SimulationBridge::backendName(bk));
     } else {
         EXPECT_EQ(bk, Backend::CPU);
@@ -119,16 +119,16 @@ TEST(GpuSettingsSync, SetBackendUpdatesSettings) {
     settings.set_int(SettingsManager::KEY_SIM_BACKEND, 0);
     EXPECT_EQ(sim.getBackend(), Backend::CPU);
 
-    if (sim.isIntelAvailable()) {
-        sim.setBackend(Backend::GPU_INTEL);
+    if (sim.isGpuAvailable()) {
+        sim.setBackend(Backend::GPU);
         settings.set_int(SettingsManager::KEY_SIM_BACKEND, 1);
-        EXPECT_EQ(sim.getBackend(), Backend::GPU_INTEL);
+        EXPECT_EQ(sim.getBackend(), Backend::GPU);
     }
 
-    if (sim.isCudaAvailable()) {
-        sim.setBackend(Backend::GPU_CUDA);
+    if (sim.isGpuAvailable()) {
+        sim.setBackend(Backend::GPU);
         settings.set_int(SettingsManager::KEY_SIM_BACKEND, 2);
-        EXPECT_EQ(sim.getBackend(), Backend::GPU_CUDA);
+        EXPECT_EQ(sim.getBackend(), Backend::GPU);
     }
 
     // Возврат на CPU
@@ -152,16 +152,16 @@ TEST(GpuSettingsSync, SettingsChangeAppliesBackendImmediately) {
     sim.setBackend(Backend::CPU);
     EXPECT_EQ(sim.getBackend(), Backend::CPU);
 
-    if (sim.isIntelAvailable()) {
+    if (sim.isGpuAvailable()) {
         backend_val = 1;
-        sim.setBackend(Backend::GPU_INTEL);
-        EXPECT_EQ(sim.getBackend(), Backend::GPU_INTEL);
+        sim.setBackend(Backend::GPU);
+        EXPECT_EQ(sim.getBackend(), Backend::GPU);
     }
 
-    if (sim.isCudaAvailable()) {
+    if (sim.isGpuAvailable()) {
         backend_val = 2;
-        sim.setBackend(Backend::GPU_CUDA);
-        EXPECT_EQ(sim.getBackend(), Backend::GPU_CUDA);
+        sim.setBackend(Backend::GPU);
+        EXPECT_EQ(sim.getBackend(), Backend::GPU);
     }
 
     // "All GPUs" → GPU алиас
@@ -182,10 +182,10 @@ TEST(GpuSettingsSync, UnavailableBackendIgnored) {
         GTEST_SKIP() << "GPU already loaded by previous test";
     }
 
-    sim.setBackend(Backend::GPU_INTEL);
+    sim.setBackend(Backend::GPU);
     EXPECT_EQ(sim.getBackend(), Backend::CPU);
 
-    sim.setBackend(Backend::GPU_CUDA);
+    sim.setBackend(Backend::GPU);
     EXPECT_EQ(sim.getBackend(), Backend::CPU);
 
     sim.setBackend(Backend::GPU);

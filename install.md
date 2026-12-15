@@ -66,7 +66,7 @@ StudioTestBench/
 ├── tests/                  # Тестовые бинарники (после сборки)
 ├── test_*.cpp              # Исходники тестов
 ├── README.md
-├── CLAUDE.md
+├── DOC.md
 ├── install.md
 ├── relnotes.md
 └── DISCLAIMER.md

@@ -35,10 +35,10 @@ int main(){
         bool gpu_ok = false;
 
         // Пробуем GPU (Intel, затем NVIDIA, затем CPU)
-        if (sim.isIntelAvailable()) {
-            sim.setBackend(SimulationBridge::Backend::GPU_INTEL);
-        } else if (sim.isCudaAvailable()) {
-            sim.setBackend(SimulationBridge::Backend::GPU_CUDA);
+        if (sim.isGpuAvailable()) {
+            sim.setBackend(SimulationBridge::Backend::GPU);
+        } else if (sim.isGpuAvailable()) {
+            sim.setBackend(SimulationBridge::Backend::GPU);
         }
         if (sim.getBackend() != SimulationBridge::Backend::CPU && sim.loadNetwork("/tmp/test_gpu_bridge.bion")) {
             printf("  GPU backend loaded OK\n");
